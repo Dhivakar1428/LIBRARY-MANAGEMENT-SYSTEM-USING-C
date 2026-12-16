@@ -80,14 +80,18 @@ void save_issues(ISSUE *head)
     fclose(fp);
 }
 
+
 void issue_book(LIB *books, ISSUE **issues)
 {
     int book_id, user_id, next_id = 1;
+
     LIB *book;
     ISSUE *new_issue, *temp;
+
     char user_name[NAME_SIZE];
 
     book_id = read_int("Enter Book ID to issue: ");
+
     book = find_book_by_id(books, book_id);
 
     if (book == NULL)
@@ -103,13 +107,30 @@ void issue_book(LIB *books, ISSUE **issues)
     }
 
     user_id = read_int("Enter User ID: ");
+
     read_line("Enter User Name: ", user_name, sizeof(user_name));
 
+    /* Check User ID and User Name */
     for (temp = *issues; temp != NULL; temp = temp->next)
+    {
+        if (temp->user_id == user_id &&
+            strcmp(temp->user_name, user_name) != 0)
+        {
+            printf("User ID already exists with another name!\n");
+            printf("Book cannot be issued.\n");
+            return;
+        }
+    }
+
+    /* Generate Issue ID */
+    for (temp = *issues; temp != NULL; temp = temp->next)
+    {
         if (temp->issue_id >= next_id)
             next_id = temp->issue_id + 1;
+    }
 
     new_issue = (ISSUE *)calloc(1, sizeof(ISSUE));
+
     if (new_issue == NULL)
     {
         printf("Memory allocation failed.\n");
@@ -119,10 +140,18 @@ void issue_book(LIB *books, ISSUE **issues)
     new_issue->issue_id = next_id;
     new_issue->book_id = book_id;
     new_issue->user_id = user_id;
-    snprintf(new_issue->user_name, sizeof(new_issue->user_name), "%s", user_name);
-    get_current_date(new_issue->issue_date, sizeof(new_issue->issue_date));
-    get_due_date(new_issue->due_date, sizeof(new_issue->due_date), 7);
+
+    snprintf(new_issue->user_name,
+             sizeof(new_issue->user_name), "%s", user_name);
+
+    get_current_date(new_issue->issue_date,
+                     sizeof(new_issue->issue_date));
+
+    get_due_date(new_issue->due_date,
+                 sizeof(new_issue->due_date), 7);
+
     strcpy(new_issue->return_date, "Not Returned");
+
     new_issue->fine = 0;
     new_issue->next = NULL;
 
@@ -131,16 +160,22 @@ void issue_book(LIB *books, ISSUE **issues)
     else
     {
         temp = *issues;
+
         while (temp->next != NULL)
             temp = temp->next;
+
         temp->next = new_issue;
     }
 
     book->quantity--;
-    printf("Book issued successfully.\n");
-    printf("Issue ID: %d\nIssue Date: %s\nDue Date: %s\n",
-           new_issue->issue_id, new_issue->issue_date, new_issue->due_date);
+
+    printf("\nBook issued successfully!\n");
+
+    printf("Issue ID: %d\n", new_issue->issue_id);
+    printf("Issue Date: %s\n", new_issue->issue_date);
+    printf("Due Date: %s\n", new_issue->due_date);
 }
+
 
 void return_book(LIB *books, ISSUE *issues)
 {
