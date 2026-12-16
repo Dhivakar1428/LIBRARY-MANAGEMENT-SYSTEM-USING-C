@@ -123,23 +123,72 @@ void save_books(LIB *head)
     fclose(fp);
 }
 
+
 void add_book(LIB **head)
 {
     LIB *new_book, *temp;
-    int next_id;
-    char title[TITLE_SIZE], author[AUTHOR_SIZE];
+    int next_id = 1;
+    char title[TITLE_SIZE];
+    char author[AUTHOR_SIZE];
+
     time_t now;
     struct tm *local;
 
-    /* Never reuse an ID, even if the last book was deleted. */
+    read_line("Enter Book Title: ", title, sizeof(title));
+    read_line("Enter Author Name: ", author, sizeof(author));
+
+    if (strlen(title) == 0 || strlen(author) == 0)
+    {
+        printf("Title and author cannot be empty.\n");
+        return;
+    }
+
+    /* Check whether the book already exists */
+    temp = *head;
+
+    while (temp != NULL)
+    {
+        if (contains_ignore_case(temp->book_title, title) &&
+            contains_ignore_case(title, temp->book_title) &&
+            contains_ignore_case(temp->book_author, author) &&
+            contains_ignore_case(author, temp->book_author))
+        {
+            int quantity;
+
+            printf("\nBook already exists!\n");
+            printf("Existing Book ID: %d\n", temp->book_id);
+            printf("Existing Quantity: %d\n", temp->quantity);
+
+            quantity = read_int("Enter additional quantity: ");
+
+            if (quantity <= 0)
+            {
+                printf("Quantity must be greater than zero.\n");
+                return;
+            }
+
+            temp->quantity += quantity;
+
+            printf("\nBook quantity updated successfully!\n");
+            printf("Book ID: %d\n", temp->book_id);
+            printf("New Quantity: %d\n", temp->quantity);
+            printf("Use Save to store the changes.\n");
+
+            return;
+        }
+
+        temp = temp->next;
+    }
+
+    /* Generate new Book ID */
     for (temp = *head; temp != NULL; temp = temp->next)
     {
-        if (temp->book_id > last_used_id)
-            last_used_id = temp->book_id;
+        if (temp->book_id >= next_id)
+            next_id = temp->book_id + 1;
     }
-    next_id = last_used_id + 1;
 
-    new_book = (LIB *)calloc(1, sizeof(LIB));
+    new_book = calloc(1, sizeof(LIB));
+
     if (new_book == NULL)
     {
         printf("Memory allocation failed.\n");
@@ -147,35 +196,27 @@ void add_book(LIB **head)
     }
 
     new_book->book_id = next_id;
-    printf("Automatically generated Book ID: %d\n", new_book->book_id);
-
-    read_line("Enter Book Title (max 19 characters): ", title, sizeof(title));
-    read_line("Enter Author Name (max 19 characters): ", author, sizeof(author));
-
-    if (strlen(title) == 0 || strlen(author) == 0 ||
-        strlen(title) >= TITLE_SIZE || strlen(author) >= AUTHOR_SIZE)
-    {
-        printf("Title and author must contain 1 to 19 characters.\n");
-        free(new_book);
-        return;
-    }
 
     strcpy(new_book->book_title, title);
     strcpy(new_book->book_author, author);
 
     new_book->quantity = read_int("Enter Quantity: ");
-    if (new_book->quantity < 0)
+
+    if (new_book->quantity <= 0)
     {
-        printf("Quantity cannot be negative.\n");
+        printf("Quantity must be greater than zero.\n");
         free(new_book);
         return;
     }
 
     get_current_date(new_book->date, sizeof(new_book->date));
+
     now = time(NULL);
     local = localtime(&now);
+
     if (local != NULL)
-        strftime(new_book->time, sizeof(new_book->time), "%H:%M:%S", local);
+        strftime(new_book->time, sizeof(new_book->time),
+                 "%H:%M:%S", local);
 
     new_book->next = NULL;
 
@@ -184,16 +225,17 @@ void add_book(LIB **head)
     else
     {
         temp = *head;
+
         while (temp->next != NULL)
             temp = temp->next;
+
         temp->next = new_book;
     }
 
-    /* Commit the ID only after the book was really added. */
-    last_used_id = next_id;
-    save_last_id();
-
-    printf("Book added successfully. Use Save to store the changes.\n");
+    printf("\nNew book added successfully!\n");
+    printf("Book ID: %d\n", new_book->book_id);
+    printf("Quantity: %d\n", new_book->quantity);
+    printf("Use Save to store the changes.\n");
 }
 
 void display_books(LIB *head)
